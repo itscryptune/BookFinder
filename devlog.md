@@ -6,3 +6,7 @@
 > Set up the workspace. initialized git and created gitignore and gitattribute files. 
 
 > I added the CLI entry point, help, version and unknown command handling. I kept the main call separate so that the functions can be sourced in text. 
+
+> I looked for the openlibrary api documentation.
+> I explored the search response and made a small json fixture with missing fields. used jq to inspect the structure and compared raw query text with url encoding. <br>
+> " I will be using `.scratch` folder for some experimenting and local reference. i will currently keep it in .gitignore and commit at last only relevant files and no temp folders. "

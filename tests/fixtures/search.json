@@ -1,0 +1,8 @@
+{
+  "numFound": 3,
+  "docs": [
+    {"key":"/works/OL1W","title":"Shell Scripting Notes","author_name":["Alex Reader","Sam Writer"],"first_publish_year":2020},
+    {"key":"/works/OL2W","title":"Unix Toolbox","author_name":["Casey Author"],"first_publish_year":2020},
+    {"key":"/works/OL3W"}
+  ]
+}
