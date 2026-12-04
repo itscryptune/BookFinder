@@ -4,6 +4,68 @@ show_help() {
     printf '%s\n' 'BookFinder' 'Usage: bookfinder [command]'
 }
 
+need_tools() {
+    local tool
+    for tool in curl jq; do
+        if ! command -v "$tool" >/dev/null 2>&1; then
+        printf 'Missing dependency: %s\n' "$tool" >&2
+        return 1
+        fi
+    done
+}
+
+fetch_json() {
+    local agent=${BOOKFINDER_USER_AGENT:-BookFinder/v0.1.0}
+    curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+        --connect-timeout 5 --max-time 20 --user-agent "$agent" "$@"
+}
+
+search_data() {
+    local field=$1 query=$2 page=$3 response 
+    if ! response=$(fetch_json 'https://openlibrary.org/search.json'\
+        --get --data-urlencode "$field=$query"\
+        --data-urlencode 'fields=key,title,author_name,first_publish_year'\
+        --data-urlencode 'limit=10' --data-urlencode "page=$page"); then
+        printf 'Could not reach Open Library.\n' >&2
+        return 1
+    fi
+    if ! jq -es 'length == 1 and (.[0] | type == "object" and (.docs | type == "array" )) and all(.docs[]; type == "object"))' \
+        >/dev/null 2>&1 <<< "$response"; then
+        printf 'Unexpected search response.\n' >&2
+        return 1
+    fi
+    printf '%s\n' "$response"
+}
+
+show_results() {
+    jq -r '
+        def clean: gsub("[[:cntrl:]]"; " ");
+        def text_or($fallback):
+            if type == "string" and length > 0 then clean else $fallback end;
+        def work_id:
+            if type == "string" then
+                sub("^/works/"; "") |
+                if test("^OL[0-9]+W$") then . else "unavailable" end
+            else "unavailable" end;
+        if (.docs | length) == 0 then "No books found."
+        else .docs[] |
+        (.title | text_or("Untitled")) as $title |
+        ([.author_name | if type == "array" then .[] else empty end |
+            select(type == "string" and length > 0) | clean] | join(", ")) as $authors |
+        (.first_publish_year | if type == "number" then tostring else "unknown" end) as $year |
+        "\($title) — \(if $authors == "" then "Unknown author" else $authors end) (\($year))\n  ID: \(.key | work_id)"
+        end
+    '
+}
+
+run_search() {
+    local field=$1 query=$2 page=$3 response 
+    need_tools || return 1
+    response=$(search_data "$field" "$query" "$page") || return 1
+    printf 'Search results (page %s)\n\n' "$page"
+    show_results <<< "$response"
+}
+
 main() {
     local command=${1-help}
     if (( $# > 0 )); then shift; fi

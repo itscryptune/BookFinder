@@ -10,3 +10,5 @@
 > I looked for the openlibrary api documentation.
 > I explored the search response and made a small json fixture with missing fields. used jq to inspect the structure and compared raw query text with url encoding. <br>
 > " I will be using `.scratch` folder for some experimenting and local reference. i will currently keep it in .gitignore and commit at last only relevant files and no temp folders. "
+
+> I added the HTTP and JSON handling for search. The result formatter now joins author names, normalizes work ids and provided defaults for incomplete results. also added a separate empty-result message
