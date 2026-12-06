@@ -1,7 +1,17 @@
 #!/usr/bin/env bash
 
 show_help() {
-    printf '%s\n' 'BookFinder' 'Usage: bookfinder [command]'
+   cat<<'EOF'
+BookFinder - find books in Open Library
+
+Usage:
+    bookfinder search [-t|-a] [-p PAGE] [--] QUERY
+    bookfinder --help
+    bookfinder --version
+
+Search by keywords (default), title(-t, --title), or author(-a, --author).
+Page: 1-100, 10 results per request. Put options before the query.
+EOF
 }
 
 need_tools() {
@@ -29,7 +39,7 @@ search_data() {
         printf 'Could not reach Open Library.\n' >&2
         return 1
     fi
-    if ! jq -es 'length == 1 and (.[0] | type == "object" and (.docs | type == "array" )) and all(.docs[]; type == "object"))' \
+    if ! jq -es 'length == 1 and (.[0] | type == "object" and (.docs | type == "array") and all(.docs[]; type == "object"))' \
         >/dev/null 2>&1 <<< "$response"; then
         printf 'Unexpected search response.\n' >&2
         return 1
@@ -66,6 +76,50 @@ run_search() {
     show_results <<< "$response"
 }
 
+valid_page() {
+    [[ "$1" =~ ^[1-9][0-9]{0,2}$ ]] && (( $1 <= 100 ))
+}
+
+parse_search() {
+    local field=q page=1 query
+    while (( $# > 0 )); do
+        case "$1" in 
+            -t|--title|-a|--author)
+                if [[ "$field" != q ]]; then
+                    printf 'Choose only one search field.\n' >&2
+                    return 2
+                fi
+                case "$1" in 
+                    -t|--title) field=title ;;
+                    *) field=author ;;
+                esac
+                shift
+                ;;
+            -p| --page)
+                if (( $# < 2 )); then
+                    printf 'Missing page number.\n' >&2
+                    return 2
+                fi
+                page=$2
+                shift 2
+                ;;
+            --) shift; break ;;
+            -*) printf 'Unknown search option: %s\n' "$1" >&2; return 2 ;;
+            *) break ;;
+        esac
+    done
+    query=$*
+    if ! valid_page "$page"; then
+        printf 'Page must be a whole number from 1 to 100.\n' >&2
+        return 2
+    fi
+    if [[ ! "$query" =~ [^[:space:]] || "$query" =~ [[:cntrl:]] ]]; then
+        printf 'Enter a nonblank search query with no control characters.\n' >&2
+        return 2
+    fi
+    run_search "$field" "$query" "$page"
+}
+
 main() {
     local command=${1-help}
     if (( $# > 0 )); then shift; fi
@@ -84,6 +138,7 @@ main() {
             fi
             printf 'BookFinder v0.1.0\n'
             ;;
+        search) parse_search "$@" ;;
         *)
             printf 'Unknown command: %s\n' "$command" >&2
             return 2
