@@ -14,3 +14,5 @@
 > I added the HTTP and JSON handling for search. The result formatter now joins author names, normalizes work ids and provided defaults for incomplete results. also added a separate empty-result message
 
 > I connected the search command to the API helpers. Added title/author filters, paging and validation for query text and page numbers. Also updated the help. 
+
+> I added work details using the work ID from search result. The renderer handles plain text and object description, missing subjects and missing descriptions. Edition IDs are rejected before fetching.

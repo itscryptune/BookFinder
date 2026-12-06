@@ -6,6 +6,7 @@ BookFinder - find books in Open Library
 
 Usage:
     bookfinder search [-t|-a] [-p PAGE] [--] QUERY
+    bookfinder details WORK_ID
     bookfinder --help
     bookfinder --version
 
@@ -120,6 +121,52 @@ parse_search() {
     run_search "$field" "$query" "$page"
 }
 
+normalize_id() {
+    local id=${1#/works/}
+    if [[ ! "$id" =~ ^OL[0-9]+W$ ]]; then
+        printf 'Expected a work ID from search result (OL..W).\n' >&2
+        return 2
+    fi
+    printf '%s\n' "$id"
+}   
+
+work_data() {
+    local id=$1 response
+    if ! response=$(fetch_json "https://openlibrary.org/works/$id.json"); then
+        printf 'Could not fetch work %s.\n' "$id" >&2
+        return 1
+    fi
+    if ! jq -es 'length == 1 and (.[0] | type == "object" and (.title | type == "string"))' \
+        >/dev/null 2>&1 <<< "$response"; then
+        printf 'Unexpected work response.\n' >&2
+        return 1
+    fi 
+    printf '%s\n' "$response" 
+}
+
+show_work() {
+    local id=$1
+    jq -r --arg id "$id" '
+        def clean: gsub("[[:cntrl:]]"; " ");
+        def text_or($fallback):
+            if type == "string" and length > 0 then clean else $fallback end;
+            (.description | if type == "object" then .value else . end |
+                text_or("No description available.")) as $description |
+            ([.subjects | if type == "array" then .[] else empty end |
+                    select(type == "string" and length > 0) | clean] | join(", ")) as $subjects |
+                    "\(.title | text_or("Untitled"))\nID:
+\($id)\nhttps://openlibrary.org/works/\($id)\n\n($description)\n\nSubjects: \(if $subjects == "" then "Not listed" else $subjects end)"
+    '                
+}
+
+details() {
+    local id response
+    id=$(normalize_id "$1") || return 2
+    need_tools || return 1
+    response=$(work_data "$id") || return 1
+    show_work "$id" <<< "$response"
+}
+
 main() {
     local command=${1-help}
     if (( $# > 0 )); then shift; fi
@@ -139,6 +186,13 @@ main() {
             printf 'BookFinder v0.1.0\n'
             ;;
         search) parse_search "$@" ;;
+        details) 
+            if (( $# !=1 )); then
+                printf 'Usage: bookfinder details WORK_ID\n' >&2
+                return 2
+            fi
+            details "$1"
+            ;;
         *)
             printf 'Unknown command: %s\n' "$command" >&2
             return 2

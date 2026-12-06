@@ -1,0 +1,6 @@
+{
+    "key": "/works/OL1W",
+    "title": "Shell Scripting Notes",
+    "description": {"type": "/type/text", "value": "A fictional book for learning shell."},
+    "subjects": ["Shell scripting", "Unix", "Command line"]
+}
