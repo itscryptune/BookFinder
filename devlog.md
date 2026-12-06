@@ -16,3 +16,5 @@
 > I connected the search command to the API helpers. Added title/author filters, paging and validation for query text and page numbers. Also updated the help. 
 
 > I added work details using the work ID from search result. The renderer handles plain text and object description, missing subjects and missing descriptions. Edition IDs are rejected before fetching.
+
+> I added a local reading list with save, list and remove. Duplicate IDs do not need another request, and removing a book writes a temporary file before replacing the saved list. Kept local data out of git. 

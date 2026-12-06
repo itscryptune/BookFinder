@@ -1,12 +1,18 @@
 #!/usr/bin/env bash
 
+DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/bookfinder"
+SAVED="$DATA_DIR/saved.tsv" 
+
 show_help() {
-   cat<<'EOF'
+   cat <<'EOF'
 BookFinder - find books in Open Library
 
 Usage:
     bookfinder search [-t|-a] [-p PAGE] [--] QUERY
     bookfinder details WORK_ID
+    bookfinder save WORK_ID
+    bookfinder list 
+    bookfinder remove WORK_ID
     bookfinder --help
     bookfinder --version
 
@@ -155,7 +161,7 @@ show_work() {
             ([.subjects | if type == "array" then .[] else empty end |
                     select(type == "string" and length > 0) | clean] | join(", ")) as $subjects |
                     "\(.title | text_or("Untitled"))\nID:
-\($id)\nhttps://openlibrary.org/works/\($id)\n\n($description)\n\nSubjects: \(if $subjects == "" then "Not listed" else $subjects end)"
+        "\(.title | text_or("Untitled"))\nID: \($id)\nhttps://openlibrary.org/works/\($id)\n\n\($description)\n\nSubjects: \(if $subjects == "" then "Not listed" else $subjects end)"
     '                
 }
 
@@ -166,6 +172,69 @@ details() {
     response=$(work_data "$id") || return 1
     show_work "$id" <<< "$response"
 }
+
+has_saved() {
+    [[ -e "$SAVED" ]] || return 1
+    awk -F '\t' -v id="$1" '$1 == id { found=1 } END { exit !found }' "$SAVED"
+}
+
+check_saved() {
+    [[ -e "$SAVED" || -L "$SAVED" ]] || return 0
+    if [[ ! -f "$SAVED" || -L "$SAVED" || ! -r "$SAVED" ]] || 
+        ! awk -F '\t' '
+            NF != 2 || $1 !~ /^OL[0-9]+W$/ || $2 == "" || $2 ~ /[[:cntrl:]]/ || seen[$1]++ { bad=1 }
+            END { exit !!bad }
+        ' "$SAVED"; then
+        printf 'Could not read saved list: invalid or unreadable file.\n' >&2 
+        return 1
+    fi
+}
+
+save_work() (
+    local id response title
+    id=$(normalize_id "$1") || return 2
+    check_saved || return 1
+    if has_saved "$id"; then
+        printf 'Already saved: %s\n' "$id"
+        return 0
+    fi
+    need_tools || return 1
+    response=$(work_data "$id") || return 1
+    title=$(jq -r 'if (.title | length ) == 0 then "Untitled" else .title | gsub("[[:cntrl:]]"; " ") end' <<< "$response") || return 1
+    umask 077
+    if ! mkdir -p -- "$DATA_DIR" || ! printf '%s\t%s\n' "$id" "$title" >> "$SAVED"; then
+        printf 'Could not save work.\n' >&2
+        return 1
+    fi
+    printf 'Saved: %s\n' "$title"
+)
+
+list_saved() {
+    check_saved || return 1
+    if [[ ! -s "$SAVED" ]]; then
+        printf 'No saved books.\n'
+        return 0
+    fi
+    awk -F '\t' '{ printf "%s  %s\n", $1, $2 }' "$SAVED"
+}
+
+remove_saved() (
+    local id temp
+    id=$(normalize_id "$1") || return 2
+    check_saved || return 1
+    if ! has_saved "$id"; then
+        printf 'Not saved: %s\n' "$id"
+        return 0
+    fi
+    temp=$(mktemp "$DATA_DIR/.saved.XXXXXX") || return 1
+    trap 'rm -f -- "$temp"' EXIT
+    if ! awk -F '\t' -v id="$id" '$1 != id' "$SAVED" > "$temp" ||
+        ! mv -T -- "$temp" "$SAVED"; then 
+        printf 'Could not remove saved work.\n' >&2
+        return 1
+    fi
+    printf 'Removed: %s\n' "$id"
+)
 
 main() {
     local command=${1-help}
@@ -186,12 +255,23 @@ main() {
             printf 'BookFinder v0.1.0\n'
             ;;
         search) parse_search "$@" ;;
-        details) 
+        details|save|remove) 
             if (( $# !=1 )); then
-                printf 'Usage: bookfinder details WORK_ID\n' >&2
+                printf 'Usage: bookfinder %s WORK_ID\n' "$command" >&2
                 return 2
             fi
-            details "$1"
+            case "$command" in 
+                details) details "$1" ;;
+                save) save_work "$1" ;;
+                remove) remove_saved "$1" ;;
+            esac
+            ;;
+        list) 
+            if (( $# != 0 )); then
+                printf 'Usage: bookfinder list\n' >&2
+                return 2
+            fi
+            list_saved
             ;;
         *)
             printf 'Unknown command: %s\n' "$command" >&2
