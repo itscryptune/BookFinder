@@ -160,7 +160,6 @@ show_work() {
                 text_or("No description available.")) as $description |
             ([.subjects | if type == "array" then .[] else empty end |
                     select(type == "string" and length > 0) | clean] | join(", ")) as $subjects |
-                    "\(.title | text_or("Untitled"))\nID:
         "\(.title | text_or("Untitled"))\nID: \($id)\nhttps://openlibrary.org/works/\($id)\n\n\($description)\n\nSubjects: \(if $subjects == "" then "Not listed" else $subjects end)"
     '                
 }

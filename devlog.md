@@ -18,3 +18,5 @@
 > I added work details using the work ID from search result. The renderer handles plain text and object description, missing subjects and missing descriptions. Edition IDs are rejected before fetching.
 
 > I added a local reading list with save, list and remove. Duplicate IDs do not need another request, and removing a book writes a temporary file before replacing the saved list. Kept local data out of git. 
+
+> I added offline regression checks for query arguments, missing data, bad JSON, HTTP failures and reading-list operations. The tests use synthetics fixtures and isolated data paths. I got a status 3 in the test for `main detials /works/OL1W` so fixed the bug in `show_help`.
