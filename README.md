@@ -74,4 +74,4 @@ bookfinder remove WORK_ID
 The reading list is stored locally. Searching and fetching book details need an internet connections. 
 
 ## Disclosure
-I used ai for planning, brainstorming project ideas and understanding errors. The development process is recorded in my 'devlog.md'
+I used AI for planning and brainstorming project ideas only without asking for code. The development process is recorded in my `devlog.md`
