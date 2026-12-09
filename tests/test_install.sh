@@ -8,7 +8,7 @@ mkdir -p -- "$HOME"
 bash "$ROOT/install.sh" --local "$ROOT/bin/bookfinder" >/dev/null
 installed="$HOME/.local/bin/bookfinder"
 [[ -x "$installed" ]]
-[[ $("$installed" --version) == 'BookFinder v1.0.0' ]]
+[[ $("$installed" --version) == 'BookFinder v1.0.1' ]]
 (cd /tmp && PATH="$HOME/.local/bin:$PATH" bookfinder --version)
 bash "$ROOT/install.sh" --local "$ROOT/bin/bookfinder" >/dev/null
 

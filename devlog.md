@@ -42,3 +42,5 @@
 > I am preparing the new release v1.0.0 on Github.
 
 > I decided to commit the .scratch/ folder and files i used for small experiments and other during development and kept it out of git till now. commiting them to github for reference.
+
+> I noticed some bugs when stress tested it. I also noticed that some books had really long descriptions and too many subjects, making the details screen difficult to use. Limited the amount of information shown in the interactive screen while keeping the full details available through the CLI command. Another issue was that pressing the arrow keys moved the cursor around and messed up the terminal output so decided to restrict the arrow key use. <br> Since v1.0.0 was already released, I decided to release these fixes as v1.0.1 instead of changing the existing release.

@@ -21,7 +21,7 @@ contains() {
 expect_status 0 main --help
 contains 'bookfinder search'
 expect_status 0 main --version
-contains 'BookFinder v0.1.0'
+contains 'BookFinder v1.0.1'
 expect_status 2 main nonsense
 expect_status 2 main --help extra
 expect_status 2 main search
@@ -102,7 +102,7 @@ expect_status 0 main save /works/OL1W
 contains 'Already saved'
 [[ $(cat "$SAVED") == $'OL1W\tShell Scripting Notes' ]] || fail 'duplicate or incorrect saved row'
 expect_status 0 main list
-contains 'OL1W  Shell Scripting Notes'
+contains 'OL1W Shell Scripting Notes'
 expect_status 0 main remove OL1W
 [[ ! -s "$SAVED" ]] || fail 'removal left row behind'
 expect_status 0 main remove OL1W
