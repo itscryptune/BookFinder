@@ -22,3 +22,5 @@
 > I added offline regression checks for query arguments, missing data, bad JSON, HTTP failures and reading-list operations. The tests use synthetics fixtures and isolated data paths. I got a status 3 in the test for `main detials /works/OL1W` so fixed the bug in `show_help`.
 
 > I build a local installer for `./local/bin`. Tested direct copy in a disposable folder and changed the installer to validate a staged file and refuse confilcts.
+
+> I added the tagged remote download path and installer tests for fresh homes, paths with spaces, repeated installs, confilcts and invalid files. Remote installations still depend on publishing the tag.
