@@ -23,6 +23,13 @@ Page: 1-100, 10 results per request. Put options before the query.
 EOF
 }
 
+need_jq() {
+    if ! command -v jq >/dev/null 2>&1; then
+        printf 'Missing dependency: jq\n' >&2
+        return 1
+    fi
+}
+
 need_tools() {
     local tool
     for tool in curl jq; do
@@ -35,6 +42,7 @@ need_tools() {
 
 fetch_json() {
     local agent=${BOOKFINDER_USER_AGENT:-BookFinder/v0.1.0}
+    sleep 1 || return 1
     curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
         --connect-timeout 5 --max-time 20 --user-agent "$agent" "$@"
 }
@@ -67,7 +75,7 @@ show_results() {
                 if test("^OL[0-9]+W$") then . else "unavailable" end
             else "unavailable" end;
         if (.docs | length) == 0 then "No books found."
-        else .docs[] | to_entries[] |
+        else .docs | to_entries[] |
         (.key + 1) as $number | .value |
         (.title | text_or("Untitled")) as $title |
         ([.author_name | if type == "array" then .[] else empty end |
@@ -88,6 +96,10 @@ run_search() {
 
 valid_page() {
     [[ "$1" =~ ^[1-9][0-9]{0,2}$ ]] && (( $1 <= 100 ))
+}
+
+valid_query() {
+    [[ "$1" =~ [^[:space:]] && ! "$1" =~ [[:cntrl:]] ]]
 }
 
 parse_search() {
@@ -123,7 +135,7 @@ parse_search() {
         printf 'Page must be a whole number from 1 to 100.\n' >&2
         return 2
     fi
-    if [[ ! "$query" =~ [^[:space:]] || "$query" =~ [[:cntrl:]] ]]; then
+    if ! valid_query "$query"; then
         printf 'Enter a nonblank search query with no control characters.\n' >&2
         return 2
     fi
@@ -217,7 +229,7 @@ list_saved() {
         printf 'No saved books.\n'
         return 0
     fi
-    awk -F '\t' '{ printf "%s  %s\n", $1, $2 }' "$SAVED"
+    awk -F '\t' '{ printf "%s %s\n", $1, $2 }' "$SAVED"
 }
 
 remove_saved() (
@@ -263,6 +275,7 @@ main_menu() {
                 fi
                 ;;
             0) return 0 ;;
+            *) printf 'Choose an option from the menu.\n' >&2 ;;
         esac
     done
 }
@@ -295,23 +308,58 @@ book_menu() {
 }
 
 browse_results() {
-    local field=$1 query=$2 response count choice id
+    local field=$1 query=$2 page=1 next response response_next count choice id
     need_tools || return 1
-    response=$(search_data "$field" "$query" 1) || return 1
-    count=$(jq '.docs | length' <<< "$response") || return 1
-    show_results <<< "$response" || return 1
+    response=$(search_data "$field" "$query" "$page") || return 1
     while true; do
-        printf '\n[Number] View Book  [B] Back\n'
-        read -r -p 'Select: ' choice || return 0
-        case "$choice" in
-            b|B|0) return 0 ;;
-            *)
-                id=$(selected_work "$choice" "$count" <<< "$response") || continue
-                book_menu "$id" || continue
-                show_results <<< "$response" || return 1
-                ;;
-        esac
+        count=$(jq '.docs | length' <<< "$response") || return 1
+        printf '\nSearch results (page %s)\n\n' "$page"
+        show_results <<< "$response" || return 1
+        while true; do
+            printf '\n[Number] View book  [N] Next  [P] Previous  [B] Back\n'
+            read -r -p 'Select: ' choice || return 0
+            case "$choice" in
+                b|B|0) return 0 ;;
+                n|N)
+                    if ! has_next_page "$page" <<< "$response"; then
+                        printf 'No next page.\n'
+                        continue
+                    fi
+                    next=$((page + 1))
+                    ;;
+                p|P)
+                    if (( page == 1 )); then
+                        printf 'Already on the first page.\n'
+                        continue
+                    fi
+                    next=$((page - 1))
+                    ;;
+                *)
+                    id=$(selected_work "$choice" "$count" <<< "$response") || continue
+                    book_menu "$id" || continue
+                    break
+                    ;;
+            esac
+            if response_next=$(search_data "$field" "$query" "$next"); then
+                response=$response_next
+                page=$next
+                break
+            fi
+        done
     done
+}
+
+has_next_page() {
+    local page=$1
+    (( page < 100 )) || return 1
+    jq -e --argjson page "$page" '
+        (.numFound // .num_found) as $total |
+        if ($total | type ) == "number" and $total >= 0 then
+            $total > ($page * 10)
+        else
+            (.docs | length) == 10
+        end
+    ' >/dev/null
 }
 
 main() {

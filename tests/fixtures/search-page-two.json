@@ -1,0 +1,8 @@
+{
+  "numFound": 13,
+  "docs": [
+    {"key":"/works/OL11W", "title":"Shell Debugging"},
+    {"key":"/works/OL12W", "title":"Shell Portability"},
+    {"key":"/works/OL13W", "title":"Shell Style"}
+  ]
+}

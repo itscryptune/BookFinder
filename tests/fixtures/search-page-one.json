@@ -1,0 +1,15 @@
+{
+  "numFound": 13,
+  "docs": [
+    {"key":"/works/OL1W","title":"Shell Scripting Notes","author_name":["Alex Reader","Sam Writer"],"first_publish_year":2020},
+    {"key":"/works/OL2W","title":"Unix Toolbox","author_name":["Casey Author"],"first_publish_year":2020},
+    {"key":"/works/OL3W"},
+    {"key":"/works/OL4W", "title":"Shell Variables"},
+    {"key":"/works/OL5W", "title":"Shell Functions"},
+    {"key":"/works/OL6W", "title":"Shell Patterns"},
+    {"key":"/works/OL7W", "title":"Shell Pipelines"},
+    {"key":"/works/OL8W", "title":"Shell Redirection"},
+    {"key":"/works/OL9W", "title":"Shell Scripts"},
+    {"key":"/works/OL10W", "title":"Shell Testing"}
+  ]
+}

@@ -28,3 +28,5 @@
 > I am preparing the first release v0.1.0 on Github.
 
 > I added the numbered menu and kept direct command working. Planning to make it into and interactive menu type. search results now have row numbers, and selecting a row opens its work details. Invalid selections stay on the same results page. 
+
+> I added page navigation using result count and retained the previous response when a page request fails. I also added the scripted input tests for menu navigation, invalid selections and EOF.
