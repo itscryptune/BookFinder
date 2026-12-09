@@ -1,0 +1,8 @@
+{
+    "key": "/books/OL1W",
+    "title": "Shell Scripting Notes",
+    "works": [{"key":"/works/OL1W"}],
+    "publish_date": "2020",
+    "publishers": ["Example Press"],
+    "number_of_pages": 200
+}

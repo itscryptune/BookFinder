@@ -15,6 +15,8 @@ Usage:
     bookfinder remove WORK_ID
     bookfinder 
     bookfinder menu
+    bookfinder author NAME
+    bookfinder isbn ISBN
     bookfinder --help
     bookfinder --version
 
@@ -252,7 +254,7 @@ remove_saved() (
 
 show_menu() {
     printf '\nBookFinder\nYour terminal library\n\n'
-    printf '%s\n' '1. Search Books' '2. Search by author'\
+    printf '%s\n' '1. Search Books' '2. Search by author' '3. Search by ISBN' '4. My reading list'\
     '0. Exit'
 }
 
@@ -274,6 +276,8 @@ main_menu() {
                     browse_results author "$query" 1 || continue
                 fi
                 ;;
+            3) isbn_menu || continue ;;
+            4) list_saved || continue ;;
             0) return 0 ;;
             *) printf 'Choose an option from the menu.\n' >&2 ;;
         esac
@@ -362,6 +366,100 @@ has_next_page() {
     ' >/dev/null
 }
 
+normalize_isbn() {
+    local isbn=${1//-/}
+    isbn=${isbn// /}
+    isbn=${isbn^^}
+    if [[ ! "$isbn" =~ ^([0-9]{9}[0-9X]|[0-9]{13})$ ]]; then
+        printf 'Enter a 10- or 13- character ISBN.\n' >&2
+        return 2
+    fi
+    printf '%s\n' "$isbn"
+}
+
+isbn_data() {
+    local isbn=$1 response
+    if ! response=$(fetch_json "https://openlibrary.org/isbn/$isbn.json"); then
+        printf 'Could not fetch ISBN %s.\n' "$isbn" >&2
+        return 1
+    fi
+    if ! jq -es 'length == 1 and (.[0] | type == "object" and 
+        (.title | type == "string"))' >/dev/null 2>&1 <<< "$response"; then
+        printf 'Unexpected edition response.\n' >&2
+        return 1
+    fi
+    printf '%s\n' "$response"
+}
+
+show_edition() {
+    jq -r '
+        def clean: gsub("[[:cntrl:]]"; " ");
+        def text_or($fallback):
+            if type == "string" and length > 0 then clean else $fallback end;
+        def texts:
+            [if type == "array" then .[] else empty end |
+                select(type == "string" and length > 0) | clean] | join(", ");
+        (.publishers | texts) as $publishers |
+        ([.isbn_13, .isbn_10] | map(select(type == "array")) |
+            add // [] | texts) as $isbns |
+        (.number_of_pages | if type == "number" and . > 0
+            then tostring else "unknown" end) as $pages |
+        "\(.title | text_or("Untitled"))\nEdition: \(.key | text_or("Not listed"))",
+        "Published: \(.publish_date | text_or("Unknown"))",
+        "Publisher: \(if $publishers == "" then "Unknown" else $publishers end)",
+        "Pages: \($pages)",
+        "ISBN: \(if $isbns == "" then "Not listed" else $isbns end)"
+    '
+}
+
+edition_work_id() {
+    local key
+    key=$(jq -r '
+        [.works | if type == "array" then .[] else empty end |
+        select(type == "object") | .key | select(type == "string") |
+        sub("^/works/"; "") | select(test("^OL[0-9]+W$"))] | .[0] // ""
+    ') || return 1
+    [[ -n "$key" ]] || return 1
+    printf '%s\n' "$key"
+}
+
+run_isbn() {
+    local isbn response id
+    isbn=$(normalize_isbn "$1") || return 2
+    need_tools || return 1
+    response=$(isbn_data "$isbn") || return 1
+    printf 'ISBN lookup: %s\n\n' "$isbn"
+    show_edition <<< "$response" || return 1
+    if id=$(edition_work_id <<< "$response"); then
+        printf 'Work ID: %s\n' "$id"
+    else
+        printf 'No linked work ID.\n'
+    fi
+}
+
+isbn_menu() {
+    local query isbn response id next
+    read -r -p 'ISBN: ' query || return 0
+    isbn=$(normalize_isbn "$query") || return 2
+    need_tools || return 1
+    response=$(isbn_data "$isbn") ||return 1
+    show_edition <<< "$response" || return 1
+    if ! id=$(edition_work_id <<< "$response"); then
+        printf 'No linked work ID.\n' 
+        return 0
+    fi
+    printf 'Work ID: %s\n' "$id"
+    while true; do
+        printf '%s\n' '1. View work' '0. Back'
+        read -r -p 'Select: ' choice || return 0
+        case "$choice" in 
+            1) book_menu "$id" || continue; return 0 ;;
+            0) return 0 ;;
+            *) printf 'Choose an option from the menu.\n' >&2 ;;
+        esac
+    done
+}
+
 main() {
     local command=${1-help}
     if (( $# == 0 )) && [[ -t 0 && -t 1 ]]; then
@@ -408,6 +506,20 @@ main() {
                 return 2
             fi
             main_menu
+            ;;
+        isbn)
+            if (( $# != 1 )); then
+                printf 'Usage: bookfinder isbn ISBN\n' >&2
+                return 2
+            fi
+            run_isbn "$1"
+            ;;
+        author)
+            if ! valid_query "$*"; then
+                printf 'Enter a nonblank author name.\n' >&2
+                return 2
+            fi
+            run_search author "$*" 1
             ;;
         *)
             printf 'Unknown command: %s\n' "$command" >&2

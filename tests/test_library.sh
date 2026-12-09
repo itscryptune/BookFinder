@@ -38,6 +38,7 @@ fetch_json() {
             esac
             ;;
         https://openlibrary.org/works/OL1W.json) fixture work ;;
+        https://openlibrary.org/isbn/9780735211292.json) fixture edition-sample ;;
         *) return 1 ;;
     esac
 }
@@ -76,4 +77,22 @@ contains 'A fictional book for learning shell.'
 mode=normal
 expect_status 0 main menu </dev/null
 expect_status 2 main menu extra
+
+expect_status 2 main isbn '../books/OL1M'
+expect_status 0 main isbn '978-0-7352-1129-2'
+contains 'ISBN lookup: 9780735211292'
+contains 'Publisher: Example Press'
+contains 'Pages: 200'
+contains 'Work ID: OL1W'
+expect_status 0 main menu <<'EOF'
+3
+9780735211292
+1
+0
+0
+EOF
+contains 'A fictional book for learning shell.'
+expect_status 0 main author 'Alex Reader'
+contains 'Shell Scripting Notes'
+
 printf 'Interactive library check passed.\n'
