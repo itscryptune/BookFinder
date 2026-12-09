@@ -253,6 +253,12 @@ remove_saved() (
 )
 
 show_menu() {
+    clear_screen
+    if screen_available; then
+        printf '\033[1;32mBookFinder v0.1.0\033[0m\n'
+    else
+        printf 'BookFinder v0.1.0\n'
+    fi
     printf '\nBookFinder\nYour terminal library\n\n'
     printf '%s\n' '1. Search Books' '2. Search by author' '3. Search by ISBN' '4. My reading list'\
     '0. Exit'
@@ -268,18 +274,20 @@ main_menu() {
                 read -r -p 'Search query: ' query || return 0
                 if ! valid_query "$query"; then
                     printf 'Enter a nonblank query.\n' >&2
+                    pause_screen || return 0
                     continue
                 fi
                 if [[ "$choice" == 1 ]]; then
-                    browse_results q "$query" 1 || continue
+                    browse_results q "$query" 1 || pause_screen || return 0
                 else
-                    browse_results author "$query" 1 || continue
+                    browse_results author "$query" 1 || pause_screen || return 0
                 fi
                 ;;
-            3) isbn_menu || continue ;;
-            4) library_menu || continue ;;
+            3) isbn_menu || pause_screen || return 0 ;;
+            4) library_menu || pause_screen || return 0 ;;
             0) return 0 ;;
-            *) printf 'Choose an option from the menu.\n' >&2 ;;
+            *) printf 'Choose an option from the menu.\n' >&2
+                pause_screen || return 0 ;;
         esac
     done
 }
@@ -299,14 +307,16 @@ selected_work() {
 book_menu() {
     local id=$1 response choice
     response=$(work_data "$id") || return 1
-    show_work "$id" <<< "$response" || return 1
     while true; do
+        clear_screen
+        show_work "$id" <<< "$response" || return 1
         printf '\n%s\n' '1. Add to reading list' '0. Back'
         read -r -p 'Select: ' choice || return 0
         case "$choice" in 
-            1) save_work "$id" || continue ;;
+            1) save_work "$id" || pause_screen || return 0 ;;
             0) return 0 ;;
-            *) printf 'Choose an option from the menu.\n' >&2 ;;
+            *) printf 'Choose an option from the menu.\n' >&2
+                pause_screen || return 0 ;;
         esac
     done
 }
@@ -317,39 +327,44 @@ browse_results() {
     response=$(search_data "$field" "$query" "$page") || return 1
     while true; do
         count=$(jq '.docs | length' <<< "$response") || return 1
+        clear_screen
         printf '\nSearch results (page %s)\n\n' "$page"
         show_results <<< "$response" || return 1
-        while true; do
-            printf '\n[Number] View book  [N] Next  [P] Previous  [B] Back\n'
-            read -r -p 'Select: ' choice || return 0
-            case "$choice" in
-                b|B|0) return 0 ;;
-                n|N)
-                    if ! has_next_page "$page" <<< "$response"; then
-                        printf 'No next page.\n'
-                        continue
-                    fi
-                    next=$((page + 1))
-                    ;;
-                p|P)
-                    if (( page == 1 )); then
-                        printf 'Already on the first page.\n'
-                        continue
-                    fi
-                    next=$((page - 1))
-                    ;;
-                *)
-                    id=$(selected_work "$choice" "$count" <<< "$response") || continue
-                    book_menu "$id" || continue
-                    break
-                    ;;
-            esac
-            if response_next=$(search_data "$field" "$query" "$next"); then
-                response=$response_next
-                page=$next
-                break
-            fi
-        done
+        printf '\n[Number] View book  [N] Next  [P] Previous  [B] Back\n'
+        read -r -p 'Select: ' choice || return 0
+        case "$choice" in
+            b|B|0) return 0 ;;
+            n|N)
+                if ! has_next_page "$page" <<< "$response"; then
+                    printf 'No next page.\n'
+                    pause_screen || return 0
+                    continue
+                fi
+                next=$((page + 1))
+                ;;
+            p|P)
+                if (( page == 1 )); then
+                    printf 'Already on the first page.\n'
+                    pause_screen || return 0
+                    continue
+                fi
+                next=$((page - 1))
+                ;;
+            *)
+                if id=$(selected_work "$choice" "$count" <<< "$response"); then
+                    book_menu "$id" || pause_screen || return 0
+                else
+                    pause_screen || return 0
+                fi
+                continue
+                ;;
+        esac
+        if response_next=$(search_data "$field" "$query" "$next"); then
+            response=$response_next
+            page=$next
+        else 
+            pause_screen || return 0
+        fi
     done
 }
 
@@ -439,23 +454,28 @@ run_isbn() {
 
 isbn_menu() {
     local query isbn response id choice
+    clear_screen
     read -r -p 'ISBN: ' query || return 0
     isbn=$(normalize_isbn "$query") || return 2
     need_tools || return 1
     response=$(isbn_data "$isbn") ||return 1
-    show_edition <<< "$response" || return 1
-    if ! id=$(edition_work_id <<< "$response"); then
-        printf 'No linked work ID.\n' 
-        return 0
-    fi
-    printf 'Work ID: %s\n' "$id"
     while true; do
+        clear_screen
+        show_edition <<< "$response" || return 1
+        if ! id=$(edition_work_id <<< "$response"); then
+            printf 'No linked work ID.\n'
+            pause_screen || return 0
+            return 0
+        fi
+        printf 'Work ID: %s\n' "$id"
         printf '%s\n' '1. View work' '0. Back'
         read -r -p 'Select: ' choice || return 0
         case "$choice" in 
-            1) book_menu "$id" || continue; return 0 ;;
+            1) book_menu "$id" || { pause_screen || return 0; continue; }
+                return 0 ;;
             0) return 0 ;;
-            *) printf 'Choose an option from the menu.\n' >&2 ;;
+            *) printf 'Choose an option from the menu.\n' >&2 
+                pause_screen || return 0 ;;
         esac
     done
 }
@@ -463,10 +483,12 @@ isbn_menu() {
 library_menu() {
     local choice id confirm
     while true; do
+        clear_screen
         printf '\nMy reading list\n\n'
         check_saved || return 1
         if [[ ! -s "$SAVED" ]]; then
             printf 'No saved books.\n'
+            pause_screen || return 0
             return 0
         fi
         awk -F '\t' '{ printf "%d. %s\n", NR, $2 }' "$SAVED" || return 1
@@ -475,6 +497,7 @@ library_menu() {
         [[ "$choice" == 0 ]] && return 0
         if [[ ! "$choice" =~ ^[1-9][0-9]*$ ]]; then
             printf 'Choose a displayed book number.\n' >&2
+            pause_screen || return 0
             continue
         fi
         id=$(awk -F '\t' -v row="$choice" '
@@ -482,15 +505,43 @@ library_menu() {
         ' "$SAVED") || return 1
         if [[ -z "$id" ]]; then
             printf 'Choose a displayed book number.\n' >&2
+            pause_screen || return 0
             continue
         fi
         read -r -p 'Remove this book? [y/N]: ' confirm || return 0
         case "$confirm" in
-            y|Y) remove_saved "$id" || return 1 ;;
+            y|Y) remove_saved "$id" || return 1; pause_screen || return 0 ;;
         esac
     done
 }
 
+screen_available() {
+    [[ -t 0 && -t 1 && "${TERM:-dumb}" != dumb ]]
+}
+
+clear_screen(){
+    if screen_available; then
+        printf '\033[2J\033[H'
+    fi
+}
+
+pause_screen() {
+    if screen_available; then
+        read -r -p 'Press Enter to continue...' || return 1
+    fi
+    return 0
+}
+
+interactive_menu() {
+    if screen_available; then 
+        printf '\033[?1049h'
+        trap 'printf "\033[?1049|"' EXIT
+        trap 'exit 130' INT
+        trap 'exit 143' TERM
+        trap 'exit 129' HUP
+    fi
+    main_menu
+}
 
 main() {
     local command=${1-help}
@@ -537,7 +588,7 @@ main() {
                 printf 'Usage: bookfinder menu\n' >&2
                 return 2
             fi
-            main_menu
+            interactive_menu
             ;;
         isbn)
             if (( $# != 1 )); then

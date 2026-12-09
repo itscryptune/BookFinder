@@ -34,3 +34,5 @@
 > I added ISBN lookup and a separate edition renderer so publications details are not confused with work metadata. Linked the ISBN result to the iteractive menu and added author command alias.
 
 > I added the reading list and a numbered local view with confimation before removing a book. also added offline check for invalid selection and cancellation.
+
+> I changed the scrollable terminal style to a fix on for better looks. i changed the interactive screens to draw in a separate terminal buffer, added pauses and kept the current response when request fail. 
