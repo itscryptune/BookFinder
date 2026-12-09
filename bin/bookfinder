@@ -43,7 +43,7 @@ need_tools() {
 }
 
 fetch_json() {
-    local agent=${BOOKFINDER_USER_AGENT:-BookFinder/v1.0.0}
+    local agent=${BOOKFINDER_USER_AGENT:-BookFinder/v1.0.1}
     sleep 1 || return 1
     curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
         --connect-timeout 5 --max-time 20 --user-agent "$agent" "$@"
@@ -268,9 +268,9 @@ remove_saved() (
 show_menu() {
     clear_screen
     if screen_available; then
-        printf '\033[1;32mBookFinder v1.0.0\033[0m\n'
+        printf '\033[1;32mBookFinder v1.0.1\033[0m\n'
     else
-        printf 'BookFinder v1.0.0\n'
+        printf 'BookFinder v1.0.1\n'
     fi
     printf '\nBookFinder\nYour terminal library\n\n'
     printf '%s\n' '1. Search Books' '2. Search by author' '3. Search by ISBN' '4. My reading list'\
@@ -635,7 +635,7 @@ main() {
                 printf 'Usage: bookfinder --version\n' >&2
                 return 2
             fi
-            printf 'BookFinder v1.0.0\n'
+            printf 'BookFinder v1.0.1\n'
             ;;
         search) parse_search "$@" ;;
         details|save|remove) 
