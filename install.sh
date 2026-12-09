@@ -2,7 +2,7 @@
 set -eu 
 
 REPO="itscryptune/BookFinder"
-TAG="v0.1.0"
+TAG="v1.0.0"
 
 case $# in 
     0) mode=remote ;;
