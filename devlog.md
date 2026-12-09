@@ -24,3 +24,5 @@
 > I build a local installer for `./local/bin`. Tested direct copy in a disposable folder and changed the installer to validate a staged file and refuse confilcts.
 
 > I added the tagged remote download path and installer tests for fresh homes, paths with spaces, repeated installs, confilcts and invalid files. Remote installations still depend on publishing the tag.
+
+> I am preparing the first release v0.1.0 on Github.
