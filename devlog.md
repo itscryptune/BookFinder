@@ -20,3 +20,5 @@
 > I added a local reading list with save, list and remove. Duplicate IDs do not need another request, and removing a book writes a temporary file before replacing the saved list. Kept local data out of git. 
 
 > I added offline regression checks for query arguments, missing data, bad JSON, HTTP failures and reading-list operations. The tests use synthetics fixtures and isolated data paths. I got a status 3 in the test for `main detials /works/OL1W` so fixed the bug in `show_help`.
+
+> I build a local installer for `./local/bin`. Tested direct copy in a disposable folder and changed the installer to validate a staged file and refuse confilcts.
