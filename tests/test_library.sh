@@ -95,4 +95,27 @@ contains 'A fictional book for learning shell.'
 expect_status 0 main author 'Alex Reader'
 contains 'Shell Scripting Notes'
 
+expect_status 0 main save OL1W
+mode=fail
+expect_status 0 main menu <<'EOF'
+4
+2
+1
+n
+0
+0
+EOF
+[[ -s "$SAVED" ]] || fail 'cancel or invalid choice removed book'
+grep -F 'Choose a displayed book number.' "$TMP/err" >/dev/null ||
+    fail 'invalid choice not rejected'
+expect_status 0 main menu <<'EOF'
+4
+1
+y
+0
+EOF
+contains 'Removed: OL1W'
+[[ ! -s "$SAVED" ]] || fail 'book was not removed'
+mode=normal
+
 printf 'Interactive library check passed.\n'

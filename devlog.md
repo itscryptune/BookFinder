@@ -32,3 +32,5 @@
 > I added page navigation using result count and retained the previous response when a page request fails. I also added the scripted input tests for menu navigation, invalid selections and EOF.
 
 > I added ISBN lookup and a separate edition renderer so publications details are not confused with work metadata. Linked the ISBN result to the iteractive menu and added author command alias.
+
+> I added the reading list and a numbered local view with confimation before removing a book. also added offline check for invalid selection and cancellation.

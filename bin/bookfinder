@@ -277,7 +277,7 @@ main_menu() {
                 fi
                 ;;
             3) isbn_menu || continue ;;
-            4) list_saved || continue ;;
+            4) library_menu || continue ;;
             0) return 0 ;;
             *) printf 'Choose an option from the menu.\n' >&2 ;;
         esac
@@ -438,7 +438,7 @@ run_isbn() {
 }
 
 isbn_menu() {
-    local query isbn response id next
+    local query isbn response id choice
     read -r -p 'ISBN: ' query || return 0
     isbn=$(normalize_isbn "$query") || return 2
     need_tools || return 1
@@ -459,6 +459,38 @@ isbn_menu() {
         esac
     done
 }
+
+library_menu() {
+    local choice id confirm
+    while true; do
+        printf '\nMy reading list\n\n'
+        check_saved || return 1
+        if [[ ! -s "$SAVED" ]]; then
+            printf 'No saved books.\n'
+            return 0
+        fi
+        awk -F '\t' '{ printf "%d. %s\n", NR, $2 }' "$SAVED" || return 1
+        printf '\n[Number] Remove book  [0] Back\n'
+        read -r -p 'Select: ' choice || return 0
+        [[ "$choice" == 0 ]] && return 0
+        if [[ ! "$choice" =~ ^[1-9][0-9]*$ ]]; then
+            printf 'Choose a displayed book number.\n' >&2
+            continue
+        fi
+        id=$(awk -F '\t' -v row="$choice" '
+            ("x" NR) == ("x" row) { print $1; exit }
+        ' "$SAVED") || return 1
+        if [[ -z "$id" ]]; then
+            printf 'Choose a displayed book number.\n' >&2
+            continue
+        fi
+        read -r -p 'Remove this book? [y/N]: ' confirm || return 0
+        case "$confirm" in
+            y|Y) remove_saved "$id" || return 1 ;;
+        esac
+    done
+}
+
 
 main() {
     local command=${1-help}
