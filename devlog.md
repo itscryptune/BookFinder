@@ -26,3 +26,5 @@
 > I added the tagged remote download path and installer tests for fresh homes, paths with spaces, repeated installs, confilcts and invalid files. Remote installations still depend on publishing the tag.
 
 > I am preparing the first release v0.1.0 on Github.
+
+> I added the numbered menu and kept direct command working. Planning to make it into and interactive menu type. search results now have row numbers, and selecting a row opens its work details. Invalid selections stay on the same results page. 

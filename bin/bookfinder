@@ -13,6 +13,8 @@ Usage:
     bookfinder save WORK_ID
     bookfinder list 
     bookfinder remove WORK_ID
+    bookfinder 
+    bookfinder menu
     bookfinder --help
     bookfinder --version
 
@@ -65,12 +67,13 @@ show_results() {
                 if test("^OL[0-9]+W$") then . else "unavailable" end
             else "unavailable" end;
         if (.docs | length) == 0 then "No books found."
-        else .docs[] |
+        else .docs[] | to_entries[] |
+        (.key + 1) as $number | .value |
         (.title | text_or("Untitled")) as $title |
         ([.author_name | if type == "array" then .[] else empty end |
             select(type == "string" and length > 0) | clean] | join(", ")) as $authors |
         (.first_publish_year | if type == "number" then tostring else "unknown" end) as $year |
-        "\($title) — \(if $authors == "" then "Unknown author" else $authors end) (\($year))\n  ID: \(.key | work_id)"
+        "\($number). \($title) — \(if $authors == "" then "Unknown author" else $authors end) (\($year))\n  ID: \(.key | work_id)"
         end
     '
 }
@@ -235,8 +238,87 @@ remove_saved() (
     printf 'Removed: %s\n' "$id"
 )
 
+show_menu() {
+    printf '\nBookFinder\nYour terminal library\n\n'
+    printf '%s\n' '1. Search Books' '2. Search by author'\
+    '0. Exit'
+}
+
+main_menu() {
+    local choice query
+    while true; do
+        show_menu
+        read -r -p 'Select an option: ' choice || return 0
+        case "$choice" in 
+            1|2)
+                read -r -p 'Search query: ' query || return 0
+                if ! valid_query "$query"; then
+                    printf 'Enter a nonblank query.\n' >&2
+                    continue
+                fi
+                if [[ "$choice" == 1 ]]; then
+                    browse_results q "$query" 1 || continue
+                else
+                    browse_results author "$query" 1 || continue
+                fi
+                ;;
+            0) return 0 ;;
+        esac
+    done
+}
+
+selected_work() {
+    local choice=$1 count=$2 key
+    if [[ ! "$choice" =~ ^([1-9]|10)$ ]] || (( choice > count )); then
+        printf 'Choose display result number.\n' >&2
+        return 2
+    fi 
+    key=$(jq -r --argjson index "$((choice - 1))" '
+        .docs[$index].key | if type == "string" then . else "" end
+    ') || return 1
+    normalize_id "$key"
+}
+
+book_menu() {
+    local id=$1 response choice
+    response=$(work_data "$id") || return 1
+    show_work "$id" <<< "$response" || return 1
+    while true; do
+        printf '\n%s\n' '1. Add to reading list' '0. Back'
+        read -r -p 'Select: ' choice || return 0
+        case "$choice" in 
+            1) save_work "$id" || continue ;;
+            0) return 0 ;;
+            *) printf 'Choose an option from the menu.\n' >&2 ;;
+        esac
+    done
+}
+
+browse_results() {
+    local field=$1 query=$2 response count choice id
+    need_tools || return 1
+    response=$(search_data "$field" "$query" 1) || return 1
+    count=$(jq '.docs | length' <<< "$response") || return 1
+    show_results <<< "$response" || return 1
+    while true; do
+        printf '\n[Number] View Book  [B] Back\n'
+        read -r -p 'Select: ' choice || return 0
+        case "$choice" in
+            b|B|0) return 0 ;;
+            *)
+                id=$(selected_work "$choice" "$count" <<< "$response") || continue
+                book_menu "$id" || continue
+                show_results <<< "$response" || return 1
+                ;;
+        esac
+    done
+}
+
 main() {
     local command=${1-help}
+    if (( $# == 0 )) && [[ -t 0 && -t 1 ]]; then
+        command=menu
+    fi
     if (( $# > 0 )); then shift; fi
     case "$command" in
         help|--help|-h)
@@ -271,6 +353,13 @@ main() {
                 return 2
             fi
             list_saved
+            ;;
+        menu) 
+            if (( $# != 0 )); then
+                printf 'Usage: bookfinder menu\n' >&2
+                return 2
+            fi
+            main_menu
             ;;
         *)
             printf 'Unknown command: %s\n' "$command" >&2
