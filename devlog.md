@@ -36,3 +36,5 @@
 > I added the reading list and a numbered local view with confimation before removing a book. also added offline check for invalid selection and cancellation.
 
 > I changed the scrollable terminal style to a fix on for better looks. i changed the interactive screens to draw in a separate terminal buffer, added pauses and kept the current response when request fail. 
+
+> I created the `README.md`
