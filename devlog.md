@@ -46,3 +46,5 @@
 > I noticed some bugs when stress tested it. I also noticed that some books had really long descriptions and too many subjects, making the details screen difficult to use. Limited the amount of information shown in the interactive screen while keeping the full details available through the CLI command. Another issue was that pressing the arrow keys moved the cursor around and messed up the terminal output so decided to restrict the arrow key use. <br> Since v1.0.0 was already released, I decided to release these fixes as v1.0.1 instead of changing the existing release.
 
 > I am preparing the v1.0.1 patch release on Github.
+
+> I updated the `README.md` to include screenshots.

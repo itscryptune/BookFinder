@@ -25,6 +25,15 @@ You can also run it directly from the project folder without installing:
 bash bin/bookfinder --help
 ```
 
+## Screenshots
+
+### Interactive Menu
+![BookFinder Interactive Menu](assets/screenshot-BookFinder.png)
+### Book Search
+![Book Search](assets/search-results.png)
+### Reading List
+![Reading List](assets/reading-list.png)
+
 ## Usage
 
 open the interactive menu:
@@ -41,6 +50,7 @@ bookfinder search "The Hobbit"
 Search by book title or author:
 ```bash
 bookfinder search -t "Atomic Habits"
+bookfinder search -a "James Clear"
 bookfinder search author "James Clear'
 ```
 
